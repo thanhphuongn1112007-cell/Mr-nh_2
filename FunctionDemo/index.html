@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý điểm học sinh</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #2563eb;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 7px 0 15px;
+            box-sizing: border-box;
+        }
+
+        .field-error {
+            display: block;
+            color: #dc2626;
+            margin: -10px 0 12px;
+            font-size: 14px;
+        }
+
+        .field-error:empty {
+            display: none;
+        }
+
+        .semester {
+            padding: 15px;
+            background: #f8fafc;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>QUẢN LÝ ĐIỂM HỌC SINH</h2>
+
+    <form action="process.php" method="POST">
+
+        <label>Mã học sinh:</label>
+        <input type="text" name="studentID" required>
+
+        <label>Họ và tên:</label>
+        <input type="text" name="studentName" required>
+
+        <!-- HOC KY 1 -->
+        <div class="semester">
+            <h3>Học kỳ 1</h3>
+
+            <label>Điểm thường xuyên:</label>
+            <input type="text" name="hk1TX" placeholder="8,9,7" required>
+
+            <label>Điểm giữa kỳ:</label>
+            <input type="number" name="hk1GK"
+                   min="0" max="10" step="0.01" required>
+
+            <label>Điểm cuối kỳ:</label>
+            <input type="number" name="hk1CK"
+                   min="0" max="10" step="0.01" required>
+        </div>
+
+        <!-- HOC KY 2 -->
+        <div class="semester">
+            <h3>Học kỳ 2</h3>
+
+            <label>Điểm thường xuyên:</label>
+            <input type="text" name="hk2TX" placeholder="9,8,8" required>
+
+            <label>Điểm giữa kỳ:</label>
+            <input type="number" name="hk2GK"
+                   min="0" max="10" step="0.01" required>
+
+            <label>Điểm cuối kỳ:</label>
+            <input type="number" name="hk2CK"
+                   min="0" max="10" step="0.01" required>
+        </div>
+
+        <!-- HOC KY 3 -->
+        <div class="semester">
+            <h3>Học kỳ 3</h3>
+
+            <label>Điểm thường xuyên:</label>
+            <input type="text" name="hk3TX" placeholder="7,8,9" required>
+
+            <label>Điểm giữa kỳ:</label>
+            <input type="number" name="hk3GK"
+                   min="0" max="10" step="0.01" required>
+
+            <label>Điểm cuối kỳ:</label>
+            <input type="number" name="hk3CK"
+                   min="0" max="10" step="0.01" required>
+        </div>
+
+        <button type="submit">Tính điểm học sinh</button>
+
+    </form>
+
+</div>
+
+<script>
+    const form = document.querySelector("form");
+    const scoreFields = form.querySelectorAll(
+        'input[name$="TX"], input[name$="GK"], input[name$="CK"]'
+    );
+    const errorMessages = new Map();
+
+    function getScoreError(field) {
+        const values = field.name.endsWith("TX")
+            ? field.value.split(",").map(value => value.trim())
+            : [field.value.trim()];
+
+        if (values.some(value => value === "" || !Number.isFinite(Number(value)))) {
+            return "Điểm phải là số. Vui lòng nhập lại.";
+        }
+
+        if (values.some(value => Number(value) < 0 || Number(value) > 10)) {
+            return "Điểm phải từ 0 đến 10. Vui lòng nhập lại.";
+        }
+
+        return "";
+    }
+
+    function updateFieldError(field) {
+        const error = getScoreError(field);
+        errorMessages.get(field).textContent = error;
+        field.setCustomValidity(error);
+        return error;
+    }
+
+    scoreFields.forEach(field => {
+        const errorMessage = document.createElement("span");
+        errorMessage.className = "field-error";
+        errorMessage.setAttribute("aria-live", "polite");
+        field.insertAdjacentElement("afterend", errorMessage);
+        errorMessages.set(field, errorMessage);
+
+        field.addEventListener("input", () => updateFieldError(field));
+    });
+
+    form.addEventListener("submit", event => {
+        for (const field of scoreFields) {
+            const error = updateFieldError(field);
+
+            if (error) {
+                event.preventDefault();
+                field.reportValidity();
+                field.focus();
+                return;
+            }
+        }
+    });
+</script>
+
+</body>
+
+</html>
