@@ -12,6 +12,10 @@ if (!isset($_SESSION['products'])) {
 
 $errors = array();
 $message = '';
+$searchInput = $_SERVER['REQUEST_METHOD'] === 'POST'
+    ? ($_POST['q'] ?? '')
+    : ($_GET['q'] ?? '');
+$search = is_string($searchInput) ? trim($searchInput) : '';
 $editingId = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
 $form = array('name' => '', 'price' => '', 'image' => '');
 
@@ -37,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 return $product['id'] !== $deleteId;
             }
         ));
-        header('Location: SanPham.php');
+        header('Location: SanPham.php' . ($search !== '' ? '?q=' . rawurlencode($search) : ''));
         exit;
     }
 
@@ -81,6 +85,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+$visibleProducts = array_filter(
+    $_SESSION['products'],
+    function ($product) use ($search) {
+        if ($search === '') {
+            return true;
+        }
+
+        if (function_exists('mb_stripos')) {
+            return mb_stripos($product['name'], $search, 0, 'UTF-8') !== false;
+        }
+
+        return stripos($product['name'], $search) !== false;
+    }
+);
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -124,6 +143,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .panel h2 {
             margin-top: 0;
             font-size: 18px;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .search-form input {
+            width: min(100%, 360px);
+            padding: 9px;
+            border: 1px solid #bbb;
+        }
+
+        .search-form button {
+            padding: 9px 14px;
+            border: 1px solid #bbb;
+            background: #fff;
+            cursor: pointer;
         }
 
         .form-grid {
@@ -264,6 +302,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <form method="post" action="SanPham.php">
             <input type="hidden" name="action" value="<?= $editingId > 0 ? 'update' : 'add' ?>">
+            <input type="hidden" name="q" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
             <?php if ($editingId > 0): ?>
                 <input type="hidden" name="id" value="<?= $editingId ?>">
             <?php endif; ?>
@@ -291,13 +330,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <button class="submit-button" type="submit"><?= $editingId > 0 ? 'Cập nhật' : 'Thêm sản phẩm' ?></button>
             <?php if ($editingId > 0): ?>
-                <a class="cancel-button" href="SanPham.php">Hủy</a>
+                <a class="cancel-button" href="SanPham.php<?= $search !== '' ? '?q=' . rawurlencode($search) : '' ?>">Hủy</a>
             <?php endif; ?>
         </form>
     </section>
 
+    <form class="search-form" method="get" action="SanPham.php">
+        <input
+            type="search"
+            name="q"
+            placeholder="Nhập tên sản phẩm cần tìm"
+            value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
+            aria-label="Tìm sản phẩm theo tên"
+        >
+        <button type="submit">Tìm kiếm</button>
+        <?php if ($search !== ''): ?>
+            <a class="cancel-button" href="SanPham.php">Xóa tìm kiếm</a>
+        <?php endif; ?>
+    </form>
+
     <main class="products">
-        <?php foreach ($_SESSION['products'] as $product): ?>
+        <?php if (count($visibleProducts) === 0): ?>
+            <p>Không tìm thấy sản phẩm phù hợp.</p>
+        <?php endif; ?>
+        <?php foreach ($visibleProducts as $product): ?>
             <article class="product">
                 <?php if ($product['image'] !== ''): ?>
                     <img
@@ -316,10 +372,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?= number_format($product['price'], 0, '', '') ?>đ
                 </p>
                 <div class="actions">
-                    <a class="action-button" href="SanPham.php?edit=<?= $product['id'] ?>" title="Sửa" aria-label="Sửa sản phẩm">&#9998;</a>
+                    <a class="action-button" href="SanPham.php?edit=<?= $product['id'] ?><?= $search !== '' ? '&amp;q=' . rawurlencode($search) : '' ?>" title="Sửa" aria-label="Sửa sản phẩm">&#9998;</a>
                     <form method="post" action="SanPham.php" onsubmit="return confirm('Bạn có chắc muốn xóa sản phẩm này?');">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="id" value="<?= $product['id'] ?>">
+                        <input type="hidden" name="q" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
                         <button class="action-button delete-button" type="submit" title="Xóa" aria-label="Xóa sản phẩm">&#128465;</button>
                     </form>
                 </div>
